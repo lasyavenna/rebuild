@@ -65,6 +65,7 @@ function App() {
       const data = await response.json()
       if (typeof data.id !== 'string') throw new Error('Missing case ID.')
       setCaseId(data.id)
+      setDemoRequested(false)
       setStarted(true)
       navigate('evidence')
     } catch (cause) {
@@ -132,7 +133,7 @@ function App() {
             {started && <div className="room-context"><span className="section-icon"><Icon name="home" /></span><div><strong>{room}</strong><p>{description}</p></div><button className="button-quiet" onClick={() => navigate('overview')}>Edit details</button></div>}
             <EvidenceUpload key={caseId} caseId={caseId} room={started ? room : undefined} onExploreDemo={openDemo} onCountChange={setFileCount} onFilesChange={setFiles} onCreateItems={() => navigate('inventory')} />
           </div>
-          <div hidden={view !== 'inventory' && view !== 'review'}><Inventory activeView={view === 'review' ? 'review' : 'inventory'} demoRequested={demoRequested} demoRequestId={demoRequestId} onDemoRequest={openDemo} files={files} onAddEvidence={() => navigate('evidence')} onReview={() => navigate('review')} /><SavedCases /></div>
+          <div hidden={view !== 'inventory' && view !== 'review'}><Inventory caseId={demoRequested ? undefined : caseId || undefined} activeView={view === 'review' ? 'review' : 'inventory'} demoRequested={demoRequested} demoRequestId={demoRequestId} onDemoRequest={openDemo} files={files} onAddEvidence={() => navigate('evidence')} onReview={() => navigate('review')} /><SavedCases /></div>
         </main>
         <footer className="app-footer"><span>Unsaved drafts reset on refresh. Saved cases remain while the backend is running.</span><span>rebuild.</span></footer>
       </div>
