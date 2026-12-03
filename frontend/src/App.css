@@ -93,3 +93,10 @@
 .backend-review select { display: block; margin-top: 8px; }
 .backend-review textarea { min-height: 100px; }
 .backend-review form button { margin: 6px 8px 6px 0; }
+
+/* Give the sample flow a clear entry point alongside case creation. */
+.sample-link { min-height: 46px; padding: 12px 18px; border: 1px solid #8793bc; border-radius: 8px; color: #fff; background: #ffffff0a; font-size: 13px; font-weight: 650; }
+.sample-link:hover { background: #ffffff12; border-color: var(--orange); }
+.inventory-heading-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 12px; }
+.inventory-heading-actions > button { min-height: 44px; }
+@media (max-width: 700px) { .inventory-heading { flex-wrap: wrap; } .inventory-heading-actions { justify-content: flex-start; } }

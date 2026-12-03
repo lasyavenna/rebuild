@@ -107,7 +107,7 @@ function App() {
               <section className="hero-copy" aria-labelledby="hero-title">
                 <p className="eyebrow">YOUR RECOVERY WORKSPACE</p>
                 <h1 id="hero-title">Rebuild your record.<br /><span>One room at a time.</span></h1>
-                <p className="hero-description">Keep your photos, receipts, and item details together.</p>
+                <p className="hero-description">Organize photos, receipts, and belongings into documentation for your insurance claim.</p>
                 <button type="button" className="sample-link" onClick={openDemo}>Explore a sample case<Icon name="arrow" /></button>
               </section>
               <section className="setup-card" aria-labelledby="setup-title">
@@ -132,7 +132,7 @@ function App() {
             {started && <div className="room-context"><span className="section-icon"><Icon name="home" /></span><div><strong>{room}</strong><p>{description}</p></div><button className="button-quiet" onClick={() => navigate('overview')}>Edit details</button></div>}
             <EvidenceUpload key={caseId} caseId={caseId} room={started ? room : undefined} onExploreDemo={openDemo} onCountChange={setFileCount} onFilesChange={setFiles} onCreateItems={() => navigate('inventory')} />
           </div>
-          <div hidden={view !== 'inventory' && view !== 'review'}><SavedCases /><Inventory activeView={view === 'review' ? 'review' : 'inventory'} demoRequested={demoRequested} demoRequestId={demoRequestId} onDemoRequest={openDemo} files={files} onAddEvidence={() => navigate('evidence')} /></div>
+          <div hidden={view !== 'inventory' && view !== 'review'}><Inventory activeView={view === 'review' ? 'review' : 'inventory'} demoRequested={demoRequested} demoRequestId={demoRequestId} onDemoRequest={openDemo} files={files} onAddEvidence={() => navigate('evidence')} onReview={() => navigate('review')} /><SavedCases /></div>
         </main>
         <footer className="app-footer"><span>Unsaved drafts reset on refresh. Saved cases remain while the backend is running.</span><span>rebuild.</span></footer>
       </div>
