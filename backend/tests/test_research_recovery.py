@@ -479,3 +479,25 @@ def test_live_document_does_not_touch_inventory(client):
             assert after[field] == before[field]
     for field in ("brand", "model", "purchase_price", "currency", "estimated_value", "status", "revision"):
         assert after[field] == before[field]
+
+
+@pytest.mark.parametrize("wrap", [
+    lambda body: b"\xef\xbb\xbf" + body,
+    lambda body: b"```json\n" + body + b"\n```",
+    lambda body: b"Here are the research results:\n```json\n" + body + b"\n```\nPlease review these possible matches.",
+])
+def test_wrapped_candidate_artifact_recovers_without_changing_values(client, wrap):
+    item_id = "itm_wrapped"
+    payload = json.loads(LIVE_FIXTURE.read_text())
+    payload["item_ref"] = item_id
+    body = wrap(json.dumps(payload).encode())
+    recovered, _, _ = _run_fetch(item_id, body)
+    assert recovered == payload
+    researcher.validate_result(recovered, expected_item_ref=item_id)
+
+
+def test_genuinely_invalid_artifact_remains_rejected(client):
+    with pytest.raises(researcher.ResearchInvalidJson) as error:
+        _run_fetch("itm_broken", b'```json\n{"item_ref":"itm_broken","candidates":[}\n```')
+    assert error.value.probes
+    assert error.value.probes[0].json is False

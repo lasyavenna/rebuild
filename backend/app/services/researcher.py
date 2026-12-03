@@ -582,7 +582,15 @@ async def fetch_payload(
 
         probe.bytes = len(raw)
         try:
-            payload = json.loads(raw.decode())
+            document = raw.decode("utf-8-sig")
+            try:
+                payload = json.loads(document)
+            except json.JSONDecodeError:
+                # Agents sometimes put valid JSON inside a Markdown code block
+                # or explanatory text. Unwrap it without repairing its values.
+                payload = creao._parse_json_blob(document)
+                if payload is None:
+                    raise
         except (UnicodeDecodeError, json.JSONDecodeError) as exc:
             probe.json = False
             probe.error = f"invalid JSON: {exc}"
@@ -617,9 +625,11 @@ async def fetch_payload(
             "research-candidates.json could not be downloaded (network or redirect failure)."
         )
     if saw_invalid_json:
-        raise ResearchInvalidJson(
+        error = ResearchInvalidJson(
             "An artifact was found but it is not valid JSON."
         )
+        error.probes = probes
+        raise error
     raise ResearchArtifactNotFound(
         "No artifact in the completed run contains a research-candidates document."
     )
@@ -736,6 +746,7 @@ async def diagnose_run(creao_run_id: str) -> dict[str, Any]:
             _, source, probes = await fetch_payload(api, final)
             outcome = {"resolved": True, "source": source}
         except ResearchError as exc:
+            probes = getattr(exc, "probes", probes)
             outcome = {"resolved": False, "code": exc.code, "message": exc.message}
     report = diagnose(final, probes)
     report.update(outcome)
