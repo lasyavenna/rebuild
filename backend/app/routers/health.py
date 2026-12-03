@@ -6,6 +6,7 @@ from fastapi import APIRouter, HTTPException, status
 
 from .. import __version__
 from ..config import settings
+from ..store import store
 from ..services import creao, spacetime, spacetime_db
 
 router = APIRouter(prefix="/api", tags=["health"])
@@ -18,6 +19,8 @@ def health() -> dict:
         "service": settings.app_name,
         "version": __version__,
         "environment": settings.environment,
+        "storage": {"backend": settings.store_backend, "persistent": store.database is not None,
+                    "uploads_persistent": store.database is not None},
         "integrations": {
             # Secret-free: mode, whether it is usable, and which key prefix is
             # in use. The key itself is never returned.

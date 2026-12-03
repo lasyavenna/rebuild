@@ -210,3 +210,44 @@ claiming): **[../docs/spacetimedb.md](../docs/spacetimedb.md)**.
 - No auth, no rate limiting, no virus scanning on uploads.
 - Single worker only. With `--workers 2` the in-memory store diverges, so real
   persistence is a prerequisite for scaling out.
+
+## Persistent deployment in Lasya's Render workspace
+
+The root `render.yaml` provisions the API and connects the `rebuild-data`
+Postgres database through Render's private network. The frontend remains on
+Vercel. Set `STORE_BACKEND=postgres` and provide `DATABASE_URL` through the
+Blueprint; never put the connection string in Git or frontend environment vars.
+
+The database stores all case collections, item revisions, review decisions,
+agent results, research candidates, and original uploaded file bytes. Files in
+`UPLOAD_DIR` are a disposable cache, restored from the database on demand.
+There is no fallback to memory if the database cannot be initialized.
+Related writes inside `store.lock` share one transaction. Multiple API processes
+read records from the database rather than an old startup snapshot. Active
+agent tasks still run in-process: avoid redeploying during an investigation.
+
+The Blueprint runs the API on a free web service and adopts the free database
+named `rebuild-data`. Render's free Postgres plan has 1 GB of storage and expires
+30 days after creation (January 2, 2027 for this instance). It is for the interview
+demo; upgrade or migrate before expiry for continued use. The service can cold
+start after inactivity. Uploaded files count toward database storage.
+
+Enter the app-scoped keys directly in Render, never in chat or Git:
+
+- `CREAO_APP_API_KEY`: Evidence Investigator
+- `CREAO_RESEARCH_API_KEY`: Product Researcher
+- `CREAO_CLAIM_API_KEY`: Claim Submission Assistant
+
+Agent app IDs retain the existing defaults in `app/config.py`. If these agents
+belong to someone else, get authorized app-scoped keys or use your own agents
+and update their corresponding app IDs. `CREAO_MODE=live` deliberately rejects
+missing credentials instead of substituting demo results.
+
+Before switching `frontend/vercel.json` to the new API origin, verify its health,
+CREAO credential validation, upload/investigation/review/PDF flow, and restart
+persistence. Keep the existing frontend route until that validation passes.
+
+For local restart tests only, `Database` also supports a `sqlite:///...` URL.
+Run `pytest tests/test_database_persistence.py` to check fresh-process record
+and file recovery, saved product details, and transaction rollback. This is not
+a substitute for the live Postgres deployment verification.

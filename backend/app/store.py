@@ -1,12 +1,7 @@
-"""In-process data store.
+"""Case collections with memory, SpacetimeDB, or authoritative SQL storage.
 
-Deliberately simple: dicts behind a lock. For a 24-hour hackathon this keeps the
-backend readable, and it is the *single* place to swap in SpacetimeDB (or
-Postgres) later — routers never touch raw storage.
-
-SpacetimeDB remains the source of truth for persistent shared state; this store
-is the backend's working copy that gets mirrored out through
-`services.spacetime`. See backend/README.md.
+The memory implementation remains the local/test default. With Postgres enabled,
+collections read and write the database directly; no restart hydration is needed.
 """
 
 from __future__ import annotations
@@ -38,6 +33,7 @@ def new_id(prefix: str) -> str:
 class Store:
     def __init__(self) -> None:
         self._lock = threading.RLock()
+        self.database = None
         self.cases: dict[str, Case] = {}
         self.uploads: dict[str, Upload] = {}
         self.items: dict[str, EvidenceItem] = {}
@@ -51,6 +47,21 @@ class Store:
         self.research_runs: dict[str, ResearchRun] = {}
         self.research_candidates: dict[str, ResearchCandidate] = {}
         self.events: list[Event] = []
+
+    def connect_database(self, url: str) -> None:
+        from .database import Database, ModelCollection
+        models = {
+            'cases': Case, 'uploads': Upload, 'items': EvidenceItem,
+            'investigations': Investigation, 'comments': Comment,
+            'revisions': Revision, 'findings': Finding, 'questions': Question,
+            'decision_events': DecisionEvent, 'claim_submissions': ClaimSubmission,
+            'research_runs': ResearchRun, 'research_candidates': ResearchCandidate,
+        }
+        database = Database(url)
+        self.database = database
+        self._lock = database
+        for name, model in models.items():
+            setattr(self, name, ModelCollection(database, name, model))
 
     # -- lifecycle ---------------------------------------------------------- #
     def reset(self) -> None:

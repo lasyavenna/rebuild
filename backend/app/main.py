@@ -22,6 +22,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from . import __version__
 from .config import settings
+from .store import store
 from .services import spacetime_db
 from .routers import (
     admin,
@@ -49,6 +50,11 @@ logger = logging.getLogger(__name__)
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     settings.upload_dir.mkdir(parents=True, exist_ok=True)
+    if settings.store_backend == "postgres":
+        if not settings.database_url:
+            raise RuntimeError("STORE_BACKEND=postgres requires DATABASE_URL.")
+        store.connect_database(settings.database_url)
+        logger.info("Postgres persistence active for case records and upload bytes.")
     if settings.store_backend == "spacetime":
         # Durable state is authoritative: pull it into the cache before serving.
         try:
@@ -78,6 +84,8 @@ async def lifespan(app: FastAPI):
             settings.creao_evidence_transport,
         )
     yield
+    if store.database is not None:
+        store.database.close()
     logger.info("Rebuild API shutting down")
 
 

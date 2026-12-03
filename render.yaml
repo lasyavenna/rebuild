@@ -1,0 +1,52 @@
+# Persistent Rebuild API. The frontend stays on Vercel until live validation.
+databases:
+  - name: rebuild-data
+    plan: free
+    region: oregon
+    databaseName: rebuild_data
+    user: rebuild_data_user
+    postgresMajorVersion: "17"
+    ipAllowList: []
+
+services:
+  - type: web
+    name: rebuild-lasya-api
+    runtime: python
+    repo: https://github.com/lasyavenna/rebuild
+    branch: main
+    rootDir: backend
+    plan: free
+    region: oregon
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 1
+    healthCheckPath: /api/health
+    autoDeployTrigger: "off"
+    envVars:
+      - key: STORE_BACKEND
+        value: postgres
+      - key: DATABASE_URL
+        fromDatabase:
+          name: rebuild-data
+          property: connectionString
+      - key: ENVIRONMENT
+        value: production
+      - key: DEBUG
+        value: "false"
+      - key: CORS_ORIGINS
+        value: https://rebuild-blue.vercel.app
+      - key: UPLOAD_DIR
+        value: /tmp/rebuild-uploads
+      - key: CREAO_MODE
+        value: live
+      - key: CREAO_EVIDENCE_TRANSPORT
+        value: url
+      - key: ADMIN_TOKEN
+        generateValue: true
+      - key: REBUILD_EVIDENCE_SIGNING_SECRET
+        generateValue: true
+      - key: CREAO_APP_API_KEY
+        sync: false
+      - key: CREAO_RESEARCH_API_KEY
+        sync: false
+      - key: CREAO_CLAIM_API_KEY
+        sync: false

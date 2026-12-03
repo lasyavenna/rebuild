@@ -10,3 +10,6 @@ reportlab>=4.1,<5.0
 # dev / test only
 pytest>=8.0
 pypdf>=4.0
+
+# Durable Render Postgres storage
+psycopg[binary,pool]>=3.2,<4.0

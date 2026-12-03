@@ -95,7 +95,9 @@ class Settings(BaseSettings):
     # CREAO fetches the files from its own cloud, so this must be a public
     # origin (tunnel, deployed host, or a bucket/CDN in front of us).
     # Loopback/private hosts are rejected because CREAO cannot reach them.
-    rebuild_public_base_url: str = ""
+    rebuild_public_base_url: str = Field(
+        default="", validation_alias=AliasChoices("REBUILD_PUBLIC_BASE_URL", "RENDER_EXTERNAL_URL")
+    )
     # HMAC key for evidence URLs. Empty = random per-process key (fine for a
     # dev session, URLs stop working across restarts).
     rebuild_evidence_signing_secret: str = ""
@@ -122,10 +124,12 @@ class Settings(BaseSettings):
 
     # --- persistence backend ---
     # "memory"    → in-process dicts only (tests, throwaway demos)
+    # "postgres" → SQL collections and upload bytes are durable and authoritative.
     # "spacetime" → SpacetimeDB is authoritative; the dicts act as a write-through
     #               cache hydrated at startup. Explicit — there is no silent
     #               fallback if the database is unreachable.
-    store_backend: Literal["memory", "spacetime"] = "memory"
+    store_backend: Literal["memory", "spacetime", "postgres"] = "memory"
+    database_url: str = ""
     # Optional shared secret for /api/admin/* (export/import). When unset the
     # routes are limited to loopback callers.
     admin_token: str = ""

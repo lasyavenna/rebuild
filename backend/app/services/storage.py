@@ -1,11 +1,7 @@
-"""Local filesystem storage for uploads.
+"""Upload files cached locally, with durable bytes when SQL storage is enabled.
 
-Writes go to `settings.upload_dir/<case_id>/<upload_id><ext>`. Nothing here is
-publicly reachable except through `GET /api/uploads/{upload_id}/file`, which
-checks that the upload exists first.
-
-If you later move to S3/R2, replace `save_upload` / `path_for` and keep the
-signatures — nothing else in the app touches the filesystem.
+Files absent after a restart are restored lazily from the database. Stored paths
+stay internal to the API and are validated against the configured cache root.
 """
 
 from __future__ import annotations
@@ -21,6 +17,7 @@ from urllib.parse import quote
 from fastapi import HTTPException, UploadFile, status
 
 from ..config import settings
+from ..store import store
 
 logger = logging.getLogger(__name__)
 
@@ -109,6 +106,13 @@ async def save_upload(case_id: str, upload_id: str, file: UploadFile) -> StoredF
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST, detail="Uploaded file is empty."
         )
+
+    if store.database is not None:
+        try:
+            store.database.save_file(str(target.relative_to(settings.upload_dir)), target.read_bytes())
+        except Exception:
+            target.unlink(missing_ok=True)
+            raise
 
     logger.info("stored upload %s (%s, %d bytes)", upload_id, content_type, size)
     return StoredFile(
@@ -203,6 +207,8 @@ def path_for(rel_path: str) -> Path:
     """Resolve a stored relative path, refusing to escape the upload dir."""
     root = settings.upload_dir.resolve()
     resolved = (root / rel_path).resolve()
-    if not str(resolved).startswith(str(root)):
+    if not resolved.is_relative_to(root):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid path.")
+    if not resolved.is_file() and store.database is not None:
+        store.database.restore_file(rel_path, resolved)
     return resolved
